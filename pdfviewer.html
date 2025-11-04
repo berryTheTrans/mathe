@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF 预览</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%; background: #000; overflow: hidden;
+    }
+    #root {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000;
+    }
+    /* 使画布总是填满容器高度，避免底部留黑边 */
+    canvas { display: block; height: 100vh; width: auto; max-width: 100vw; background: #000; }
+    /* 热区与链接图层：允许指针事件，并确保覆盖层在顶层 */
+    #link-layer { position: absolute; inset: 0; pointer-events: auto; z-index: 5; }
+    #overlay { position: absolute; inset: 0; pointer-events: auto; z-index: 10; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    // 配置 worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    function getParam(name){
+      const url = new URL(location.href);
+      const v = url.searchParams.get(name);
+      return v ? decodeURIComponent(v) : null;
+    }
+
+    const file = getParam('file');
+    let pageNum = parseInt(getParam('page') || '1');
+    let fit = getParam('fit') || 'width'; // 'height' | 'width' | 'page' | 'cover'
+
+    let pdfDoc = null;
+    let currentPage = null;
+    let lastViewport = null;
+    let linkRects = [];
+    let isQuickPass = false;
+
+    const canvas = document.createElement('canvas');
+    const root = document.createElement('div');
+    root.id = 'root';
+    const overlay = document.createElement('div');
+    overlay.id = 'overlay';
+    const linkLayer = document.createElement('div');
+    linkLayer.id = 'link-layer';
+    document.addEventListener('DOMContentLoaded', () => {
+      document.body.appendChild(root);
+      root.appendChild(canvas);
+      root.appendChild(linkLayer);
+      root.appendChild(overlay);
+      // 使文档可聚焦并主动聚焦，以提升按键可靠性（尤其在进入全屏后）
+      try {
+        document.body.tabIndex = 0;
+        document.body.focus();
+      } catch(e) {}
+      // 任何点击/触碰都重新聚焦到 viewer，以确保方向键生效
+      document.body.addEventListener('pointerdown', () => {
+        try { document.body.focus(); } catch(e) {}
+      });
+      if (!file) {
+        const msg = document.createElement('div');
+        msg.style.color = '#fff';
+        msg.textContent = '缺少文件参数';
+        root.appendChild(msg);
+        return;
+      }
+      loadAndRender();
+    });
+
+    function positionOverlay() {
+      const rect = canvas.getBoundingClientRect();
+      [overlay, linkLayer].forEach(layer => {
+        if (!layer) return;
+        layer.style.left = rect.left + 'px';
+        layer.style.top = rect.top + 'px';
+        layer.style.width = rect.width + 'px';
+        layer.style.height = rect.height + 'px';
+      });
+    }
+
+    function computeScale(viewport) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (fit === 'height') {
+        return vh / viewport.height;
+      } else if (fit === 'width') {
+        return vw / viewport.width;
+      } else if (fit === 'cover') {
+        // 覆盖整个视口，可能裁剪左右或上下
+        return Math.max(vw / viewport.width, vh / viewport.height);
+      } else {
+        // page fit: fit inside both dimensions
+        return Math.min(vw / viewport.width, vh / viewport.height);
+      }
+    }
+
+    async function renderPage(page, quick = false) {
+      currentPage = page;
+      isQuickPass = !!quick;
+      positionOverlay();
+      const baseViewport = page.getViewport({ scale: 1 });
+      // 使用轻微 overscan，避免舍入导致出现 1-2px 的黑边
+      const overscan = (fit === 'cover' || fit === 'height') ? 1.02 : 1.0;
+      let scale = computeScale(baseViewport) * overscan;
+      // 快速预览：降低初次渲染比例以加速首屏呈现
+      if (quick) {
+        scale = Math.max(0.4, scale * 0.55);
+      }
+      const vp = page.getViewport({ scale });
+      lastViewport = vp;
+      const ctx = canvas.getContext('2d', { alpha: false });
+      canvas.width = Math.ceil(vp.width);
+      canvas.height = Math.ceil(vp.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      // 视觉尺寸确保铺满容器高度
+      canvas.style.height = '100vh';
+      canvas.style.width = 'auto';
+      // 快速预览阶段跳过较重的注释与文本解析，确保可点击目录仍可用
+      if (!quick) {
+        await renderAnnotations(page, vp);
+      }
+      await setupHotspots(quick);
+    }
+
+    async function loadAndRender() {
+      // 启用流式加载并避免一次性抓取整文件，加速首屏
+      pdfDoc = await pdfjsLib.getDocument({ url: file, disableAutoFetch: true, disableStream: false }).promise;
+      const clamped = Math.max(1, Math.min(pdfDoc.numPages, pageNum));
+      const page = await pdfDoc.getPage(clamped);
+      // 先进行快速预览，再在空闲时升级为高清渲染
+      await renderPage(page, true);
+      const scheduleFull = () => renderPage(page, false);
+      if ('requestIdleCallback' in window) { requestIdleCallback(scheduleFull, { timeout: 500 }); }
+      else { setTimeout(scheduleFull, 0); }
+    }
+
+    async function gotoPage(p) {
+      const clamped = Math.max(1, Math.min((pdfDoc && pdfDoc.numPages) || 9999, p));
+      pageNum = clamped;
+      const page = await pdfDoc.getPage(clamped);
+      // 翻页同样先快速预览，再升级高清渲染
+      await renderPage(page, true);
+      const scheduleFull = () => renderPage(page, false);
+      if ('requestIdleCallback' in window) { requestIdleCallback(scheduleFull, { timeout: 500 }); }
+      else { setTimeout(scheduleFull, 0); }
+      try {
+        const url = new URL(location.href);
+        url.hash = '#page=' + clamped + '&fit=' + fit;
+        history.replaceState(null, '', url.toString());
+      } catch(e) {}
+    }
+
+    async function resolveDestPage(dest) {
+      try {
+        if (!dest) return null;
+        if (Array.isArray(dest) && dest[0]) { const pageIndex = await pdfDoc.getPageIndex(dest[0]); return pageIndex + 1; }
+        if (typeof dest === 'string') { const named = await pdfDoc.getDestination(dest); if (Array.isArray(named) && named[0]) { const pageIndex = await pdfDoc.getPageIndex(named[0]); return pageIndex + 1; } }
+      } catch(e) {}
+      return null;
+    }
+
+    async function renderAnnotations(page, vp) {
+      linkLayer.innerHTML = '';
+      linkRects = [];
+      try {
+        const annots = await page.getAnnotations({ intent: 'display' });
+        if (!annots || !annots.length) return;
+        const rect = canvas.getBoundingClientRect();
+        const sx = rect.width / canvas.width;
+        const sy = rect.height / canvas.height;
+        for (const a of annots) {
+          if ((a.subtype || a.annotationType) !== 'Link') continue;
+          const R = a.rect || a.rectangle || null;
+          if (!R || R.length < 4) continue;
+          try {
+            const p1 = pdfjsLib.Util.applyTransform([R[0], R[1]], vp.transform);
+            const p2 = pdfjsLib.Util.applyTransform([R[2], R[3]], vp.transform);
+            const leftPx = Math.min(p1[0], p2[0]) * sx;
+            const topPx = Math.min(p1[1], p2[1]) * sy;
+            const widthPx = Math.abs(p1[0] - p2[0]) * sx;
+            const heightPx = Math.abs(p1[1] - p2[1]) * sy;
+            const link = document.createElement('a');
+            link.href = a.url || '#';
+            link.target = a.url ? '_blank' : '_self';
+            link.style.position = 'absolute';
+            link.style.left = leftPx + 'px';
+            link.style.top = topPx + 'px';
+            link.style.width = widthPx + 'px';
+            link.style.height = heightPx + 'px';
+            link.style.cursor = 'pointer';
+            link.style.pointerEvents = 'auto';
+            // 开启调试可视化
+            const debug = /^(1|true|yes)$/i.test(String(getParam('debug')||''));
+            link.style.background = debug ? 'rgba(255,165,0,0.15)' : 'transparent';
+            if (debug) link.style.outline = '1px dashed orange';
+            let destPage = null;
+            if (!a.url) {
+              destPage = await resolveDestPage(a.dest);
+              link.addEventListener('click', async (ev) => { ev.preventDefault(); if (destPage) await gotoPage(destPage); });
+            }
+            if (destPage) { linkRects.push({ left: leftPx, top: topPx, width: widthPx, height: heightPx, page: destPage }); }
+            linkLayer.appendChild(link);
+          } catch(e) {}
+        }
+      } catch(e) {}
+    }
+
+    function getScaleFactors() {
+      const rect = canvas.getBoundingClientRect();
+      const sx = rect.width / canvas.width;
+      const sy = rect.height / canvas.height;
+      return { sx, sy, rect };
+    }
+
+    function getTargets() {
+      const s = getParam('targets');
+      if (!s) return null;
+      try { return s.split(',').map(x => parseInt(x.trim())).filter(n => !isNaN(n)); } catch(e) { return null; }
+    }
+
+    async function setupHotspots(quick = false) {
+      overlay.innerHTML = '';
+      const vp = lastViewport;
+      const { sx, sy, rect } = getScaleFactors();
+      let lines = [];
+      const debug = /^(1|true|yes)$/i.test(String(getParam('debug')||''));
+      try {
+        if (!quick) {
+          const text = await currentPage.getTextContent();
+          const items = text.items || [];
+          const yThreshold = 4;
+          items.forEach(it => {
+            const m = pdfjsLib.Util.transform(vp.transform, it.transform);
+            const xPx = m[4] * sx;
+            const baselineYPx = m[5] * sy;
+            const hPx = Math.abs(m[3]) * sy;
+            const topPx = baselineYPx - hPx;
+            const xScale = Math.abs(m[0]);
+            const wPx = (it.width || 0) * xScale * sx;
+            let line = lines.find(l => Math.abs(l.y - topPx) <= yThreshold);
+            if (!line) { line = { y: topPx, items: [] }; lines.push(line); }
+            line.items.push({ x: xPx, y: topPx, str: it.str || '', w: wPx, h: hPx });
+          });
+          lines = lines.filter(l => l.items && l.items.length);
+          lines.sort((a,b) => a.y - b.y);
+        } else {
+          lines = [];
+        }
+      } catch(e) { lines = []; }
+
+      const hotspots = [];
+      const paddingX = 8, paddingY = 6;
+      function hasHan(str) { return /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/.test(str || ''); }
+      function lineBounds(line) {
+        const xs = line.items.map(i => i.x);
+        const xe = line.items.map(i => i.x + i.w);
+        const ys = line.items.map(i => i.y);
+        const ye = line.items.map(i => i.y + i.h);
+        const left = Math.min(...xs) - paddingX;
+        const right = Math.max(...xe) + paddingX;
+        const top = Math.min(...ys) - paddingY;
+        const bottom = Math.max(...ye) + paddingY;
+        return { left, top, width: right - left, height: bottom - top };
+      }
+      function segmentBounds(line, startIdx, endIdx) {
+        const seg = line.items.slice(startIdx, endIdx + 1);
+        const xs = seg.map(i => i.x);
+        const xe = seg.map(i => i.x + i.w);
+        const ys = seg.map(i => i.y);
+        const ye = seg.map(i => i.y + i.h);
+        const left = Math.min(...xs) - Math.max(2, paddingX/2);
+        const right = Math.max(...xe) + Math.max(2, paddingX/2);
+        const top = Math.min(...ys) - Math.max(2, paddingY/2);
+        const bottom = Math.max(...ye) + Math.max(2, paddingY/2);
+        return { left, top, width: right - left, height: bottom - top };
+      }
+
+      const foundLines = {};
+      for (const line of lines) {
+        const textStr = line.items.map(i => i.str).join('');
+        const normalized = textStr.replace(/\s+/g, '');
+        const m = normalized.match(/^[(（]?([1-6])[)）、.．]?/);
+        if (m) { const n = parseInt(m[1]); if (n >= 1 && n <= 6 && !foundLines[n]) foundLines[n] = line; }
+      }
+      for (let i = 1; i <= 6; i++) {
+        const line = foundLines[i];
+        if (line) {
+          let startIdx = -1; let minX = Infinity;
+          for (let idx = 0; idx < line.items.length; idx++) {
+            const s = String(line.items[idx].str || '');
+            if ((s.includes(String(i)) || /[（(]/.test(s)) && line.items[idx].x < minX) { minX = line.items[idx].x; startIdx = idx; }
+          }
+          if (startIdx < 0) startIdx = 0;
+          let endIdx = -1;
+          for (let idx = line.items.length - 1; idx >= 0; idx--) { if (hasHan(line.items[idx].str || '')) { endIdx = idx; break; } }
+          if (endIdx < 0) { hotspots[i-1] = lineBounds(line); } else { hotspots[i-1] = segmentBounds(line, Math.min(startIdx, endIdx), endIdx); }
+        } else { hotspots[i-1] = null; }
+      }
+
+      function intersectRect(a,b) {
+        const x1 = Math.max(a.left, b.left);
+        const y1 = Math.max(a.top, b.top);
+        const x2 = Math.min(a.left + a.width, b.left + b.width);
+        const y2 = Math.min(a.top + a.height, b.top + b.height);
+        return (x2 > x1) && (y2 > y1);
+      }
+
+      const topicPages = getTargets();
+      const isChap2 = (file || '').includes('Chap2_Matrix.pdf');
+      const hasExplicitTargets = Array.isArray(topicPages) && topicPages.length >= 1;
+      const defaultChap2Page2 = [4, 14, 38, 50, 63, 92];
+      for (let i = 0; i < 6; i++) {
+        const hs = document.createElement('div');
+        hs.setAttribute('role', 'button');
+        hs.setAttribute('aria-label', 'Topic ' + (i+1));
+        hs.style.position = 'absolute';
+        // 如果未能解析到行，使用保守的占位区域（约中间区域）
+        const { rect: r } = getScaleFactors();
+        const fallbackLeft = r.width * 0.12;
+        const fallbackTop = r.height * (0.20 + i * 0.115);
+        const fallbackWidth = r.width * 0.60;
+        const fallbackHeight = r.height * 0.065;
+        const H = hotspots[i];
+        hs.style.left = (H ? H.left : fallbackLeft) + 'px';
+        hs.style.top = (H ? H.top : fallbackTop) + 'px';
+        hs.style.width = (H ? H.width : fallbackWidth) + 'px';
+        hs.style.height = (H ? H.height : fallbackHeight) + 'px';
+        hs.style.cursor = 'pointer';
+        hs.style.pointerEvents = 'auto';
+        hs.style.background = 'transparent';
+        const debug = /^(1|true|yes)$/i.test(String(getParam('debug')||''));
+        if (debug) { hs.style.border = '1px solid #0f0'; } else { hs.style.border = 'none'; }
+
+        let mappedPage = null;
+        const region = H ? H : { left: parseFloat(hs.style.left), top: parseFloat(hs.style.top), width: parseFloat(hs.style.width), height: parseFloat(hs.style.height) };
+        // 对 Chapter 2：若提供了 targets 参数，则显式使用该映射（items 1-6）
+        if (isChap2 && hasExplicitTargets) {
+          mappedPage = Math.max(1, (topicPages[i] || 1));
+        }
+        // 对 Chapter 2 的第 2 页：未提供 targets 时，使用默认显式映射
+        if (isChap2 && !mappedPage && currentPage.pageNumber === 2 && !hasExplicitTargets) {
+          mappedPage = Math.max(1, (defaultChap2Page2[i] || 1));
+        }
+        // 对 Chapter 2 的第 3 页：未提供 targets 时，使用同样的显式映射
+        if (isChap2 && !mappedPage && currentPage.pageNumber === 3 && !hasExplicitTargets) {
+          mappedPage = Math.max(1, (defaultChap2Page2[i] || 1));
+        }
+        // 对 Chapter 2 的第 13 页：未提供 targets 时，使用同样的显式映射
+        if (isChap2 && !mappedPage && currentPage.pageNumber === 13 && !hasExplicitTargets) {
+          mappedPage = Math.max(1, (defaultChap2Page2[i] || 1));
+        }
+        // 对 Chapter 2 的第 37 页：未提供 targets 时，使用同样的显式映射
+        if (isChap2 && !mappedPage && currentPage.pageNumber === 37 && !hasExplicitTargets) {
+          mappedPage = Math.max(1, (defaultChap2Page2[i] || 1));
+        }
+        // 对 Chapter 2 的第 49 页：未提供 targets 时，使用同样的显式映射
+        if (isChap2 && !mappedPage && currentPage.pageNumber === 49 && !hasExplicitTargets) {
+          mappedPage = Math.max(1, (defaultChap2Page2[i] || 1));
+        }
+        // 对 Chapter 2 的第 62 页：未提供 targets 时，使用同样的显式映射
+        if (isChap2 && !mappedPage && currentPage.pageNumber === 62 && !hasExplicitTargets) {
+          mappedPage = Math.max(1, (defaultChap2Page2[i] || 1));
+        }
+        // 对 Chapter 2 的第 91 页：未提供 targets 时，使用同样的显式映射
+        if (isChap2 && !mappedPage && currentPage.pageNumber === 91 && !hasExplicitTargets) {
+          mappedPage = Math.max(1, (defaultChap2Page2[i] || 1));
+        }
+        // 否则回退到 PDF 内嵌链接矩形交集
+        if (!mappedPage && !quick) {
+          for (const lr of linkRects) { if (intersectRect(region, lr)) { mappedPage = lr.page; break; } }
+        }
+
+        if (mappedPage) {
+          hs.dataset.targetPage = String(mappedPage);
+          hs.addEventListener('click', async (ev) => {
+            ev.preventDefault();
+            const p = parseInt(hs.dataset.targetPage);
+            try { await gotoPage(p); } catch(e) {}
+            try { parent.postMessage({ type: 'pdfviewer-goto', page: p }, '*'); } catch(e) {}
+          });
+        } else {
+          // 无映射时禁用点击，避免误导
+          hs.style.pointerEvents = 'none';
+          hs.style.cursor = 'default';
+        }
+        overlay.appendChild(hs);
+      }
+    }
+
+    // 处理窗口尺寸变化（包括进入/退出全屏）
+    window.addEventListener('resize', () => {
+      if (currentPage) renderPage(currentPage, isQuickPass);
+    });
+
+    // 支持通过 hash 变更页码：#page=XX&fit=height
+    window.addEventListener('hashchange', () => {
+      const hash = new URL(location.href).hash.replace(/^#/, '');
+      const params = new URLSearchParams(hash);
+      const p = parseInt(params.get('page') || pageNum);
+      const f = params.get('fit') || fit;
+      pageNum = p;
+      fit = f;
+      if (pdfDoc) {
+        pdfDoc.getPage(pageNum).then(p => renderPage(p, true)).then(() => {
+          const scheduleFull = () => pdfDoc.getPage(pageNum).then(p => renderPage(p, false));
+          if ('requestIdleCallback' in window) { requestIdleCallback(scheduleFull, { timeout: 500 }); }
+          else { setTimeout(scheduleFull, 0); }
+        });
+      }
+    });
+
+    // 全屏时使用方向键进行翻页（通过 postMessage 通知父页面）
+    window.addEventListener('keydown', (ev) => {
+      const k = ev.key;
+      let action = null;
+      if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ') action = 'next';
+      if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') action = 'prev';
+      if (action) {
+        ev.preventDefault();
+        try { parent.postMessage({ type: 'pdfviewer-nav', action }, '*'); } catch(e) {}
+      }
+    });
+  </script>
+</head>
+<body></body>
+</html>

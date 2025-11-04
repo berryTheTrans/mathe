@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>线性代数基础</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1>线性代数基础</h1>
+                    <p class="subtitle">探索数学之美，掌握线性代数精髓</p>
+                </div>
+                <div class="header-right">
+                    <div class="user-info" id="userInfo" style="display: none;">
+                        <span class="welcome-text">欢迎，<span id="username"></span></span>
+                        <button class="logout-btn" onclick="authSystem.logout()">
+                            <i class="fas fa-sign-out-alt"></i>
+                            退出登录
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section id="preface">
+            <h2>前言</h2>
+            <p>欢迎来到《线性代数基础》！这本电子书是为对线性代数感兴趣的你精心准备的，旨在帮助你掌握线性代数的基础知识和应用。无论你是完全的数学新手，还是已经有一些数学基础，这本书都将引导你一步步进入线性代数的精彩世界。</p>
+            
+            <h3>为什么学习线性代数？</h3>
+            <p>在这个数据与计算的时代，线性代数已经渗透到我们生活的方方面面：从计算机图形学，到机器学习算法，再到量子力学。掌握线性代数技能不仅能帮助你理解这个世界是如何运作的，还能为你未来的学习和职业发展打下坚实的基础。</p>
+            <p>通过学习线性代数，你将能够：</p>
+            <ul>
+                <li>理解和操作向量与矩阵</li>
+                <li>解决线性方程组</li>
+                <li>掌握特征值和特征向量的概念</li>
+                <li>应用线性变换解决实际问题</li>
+                <li>为深入学习机器学习和数据科学打下基础</li>
+            </ul>
+        </section>
+
+        <section id="book-structure">
+            <h2>目录</h2>
+            <p>下列目录可直接跳转到 PDF 相应页面：</p>
+            <div class="toc">
+                <ul>
+                    <li><a class="toc-link" href="pdfs/Chap1_1.pdf#page=1" data-page="1" data-pdf="pdfs/Chap1_1.pdf">1. 行 列 式 (Determinant)</a></li>
+                    <li><a class="toc-link" href="pdfs/Chap2_Matrix.pdf#page=1" data-page="1" data-pdf="pdfs/Chap2_Matrix.pdf">2. 矩 阵 (Matrix)</a></li>
+                    <li><a class="toc-link" href="pdfs/Chap1_1.pdf#page=1" data-page="1" data-pdf="pdfs/Chap1_1.pdf">3. 向量的概念与线性运算</a></li>
+                    <li><a class="toc-link" href="pdfs/Chap1_1.pdf#page=1" data-page="1" data-pdf="pdfs/Chap1_1.pdf">4. 线性方程组的表示法</a></li>
+                    <li><a class="toc-link" href="pdfs/Chap1_1.pdf#page=1" data-page="1" data-pdf="pdfs/Chap1_1.pdf">5. 特征值和特征向量的定义与关系</a></li>
+                    <li><a class="toc-link" href="pdfs/Chap1_1.pdf#page=1" data-page="1" data-pdf="pdfs/Chap1_1.pdf">6. 二次型及矩阵表示</a></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 新增：教材板块 -->
+        <section id="materials">
+            <h2>教材</h2>
+            <ul>
+                <li>《线性代数(第四版)》 - 刘先忠、杨明编著，高等教育出版社，2019年出版</li>
+                <li>《线性代数同步辅导》 - 华中科技大学线性代数课程组编，刘先忠、杨明主编，华中科技大学出版社出版</li>
+                <li>《线性代数练习册》 - 华中科技大学线性代数课程组编，华中科技大学出版社出版（适用于线上线下作业）</li>
+            </ul>
+        </section>
+
+        <!-- 新增：推荐参考资料（国内/国外） -->
+        <section id="references">
+            <h2>推荐参考资料</h2>
+            <h3>国内参考资料</h3>
+            <ul>
+                <li>《工程数学--线性代数》同济大学数学系编，高等教育出版社</li>
+                <li>考研数学必备参考书，内容紧凑，逻辑清晰，紧扣考研大纲，习题经典。(稍显枯燥，缺少直观解释和应用介绍)</li>
+                <li>《线性代数(第二版)》，居余马等编，清华大学出版社，2013</li>
+                <li>相较于同济版教材，讲解更为细致，可读性强，注重理论体系</li>
+                <li>《线性代数》，齐民友主编(武汉大学)，高等教育出版社</li>
+                <li>介绍概念的来源和背后的数学思想，富有启发性</li>
+            </ul>
+
+            <h3>国外参考资料</h3>
+            <ul>
+                <li>Gilbert Strang《Introduction to Linear Algebra》</li>
+                <li>世界级经典，在 B站上流传着他的传说，有兴趣的同学自行赏析</li>
+                <li>David C. Lay《Linear Algebra and Its Applications》</li>
+                <li>写作清晰，包含大量实例和应用场景（如计算机图形学、概率统计等）有中译本（沈复兴等译）</li>
+                <li>Sheldon Axler《Linear Algebra Done Right》</li>
+                <li>与传统教材的切入点不同，避开行列式，从向量空间和线性映射的角度构建整个理论系统，侧重于理论。有中译版本(杜现昆等)</li>
+            </ul>
+        </section>
+
+        <!-- 新增：进阶阅读板块 -->
+        <section id="advanced-reading">
+            <h2>进阶阅读</h2>
+            <ul>
+                <li>《高等线性代数》，张贤科，高等教育出版社</li>
+                <li>《高等代数》，丘维声，高等教育出版社</li>
+                <li>《高等代数》，王萼芳，石生明，高等教育出版社</li>
+                <li>《高等代数简明教程(第三版)》，蓝以中，北京大学出版社</li>
+            </ul>
+        </section>
+
+        
+
+        
+
+        
+
+
+        
+
+        
+
+        <!-- 章节内容占位符 -->
+        <section id="chapter1" class="chapter">
+            <p>本章内容可通过下方PDF预览：</p>
+            <div class="page-navigation">
+                <label for="pageInput1">跳转到页码：</label>
+                <input type="number" id="pageInput1" min="1" placeholder="输入页码" class="page-input">
+                <button onclick="jumpToPage('pdfViewer1', 'pageInput1')" class="jump-btn">跳转</button>
+            </div>
+            <div class="pdf-wrap">
+                <iframe id="pdfViewer1" src="pdfviewer_chap1.html?file=pdfs/Chap1_1.pdf&page=1&fit=width" class="pdf-viewer" title="PDF 预览"></iframe>
+                <button class="fs-exit" onclick="exitFullscreen()" title="退出全屏">
+                    <i class="fas fa-compress"></i>
+                    <span>退出全屏</span>
+                </button>
+                <!-- 全屏浮层导航（仅在全屏显示） -->
+                
+                <!-- <p class="pdf-fallback">若预览无法显示，请<a href="pdfs/Chap1_1.pdf" target="_blank" rel="noopener">点击这里在新窗口打开</a>。</p> -->
+            </div>
+            <!-- 翻页控制器（恢复） -->
+            <div class="pdf-controls">
+                <button onclick="previousPage('pdfViewer1')" class="page-btn prev-btn" id="prevBtn1">
+                    <i class="fas fa-chevron-left"></i>
+                    <span>上一页</span>
+                </button>
+                <div class="page-info">
+                    <span class="current-page" id="currentPage1">1</span>
+                    <span class="page-separator">/</span>
+                    <span class="total-pages" id="totalPages1">--</span>
+                </div>
+                <button onclick="nextPage('pdfViewer1')" class="page-btn next-btn" id="nextBtn1">
+                    <span>下一页</span>
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+                <button onclick="toggleFullscreen('pdfViewer1','fsBtn1')" class="page-btn fullscreen-btn" id="fsBtn1" title="切换全屏">
+                    <i class="fas fa-expand"></i>
+                    <span>全屏</span>
+                </button>
+            </div>
+            
+            <a href="#book-structure" class="back-to-toc">返回目录</a>
+        </section>
+
+        <section id="chapter2" class="chapter">
+            <h2>第二章：矩阵与线性变换</h2>
+            <p>本章内容可通过下方PDF预览：</p>
+            <div class="page-navigation">
+                <label for="pageInput2">跳转到页码：</label>
+                <input type="number" id="pageInput2" min="1" placeholder="输入页码" class="page-input">
+                <button onclick="jumpToPage('pdfViewer2', 'pageInput2')" class="jump-btn">跳转</button>
+            </div>
+            <div class="pdf-wrap">
+                <iframe id="pdfViewer2" src="pdfviewer.html?file=pdfs/Chap2_Matrix.pdf&page=1&fit=width" class="pdf-viewer" title="PDF 预览"></iframe>
+                <button class="fs-exit" onclick="exitFullscreen()" title="退出全屏">
+                    <i class="fas fa-compress"></i>
+                    <span>退出全屏</span>
+                </button>
+                <!-- 全屏浮层导航（仅在全屏显示） -->
+                
+            </div>
+            <!-- 翻页控制器（恢复） -->
+            <div class="pdf-controls">
+                <button onclick="previousPage('pdfViewer2')" class="page-btn prev-btn" id="prevBtn2">
+                    <i class="fas fa-chevron-left"></i>
+                    <span>上一页</span>
+                </button>
+                <div class="page-info">
+                    <span class="current-page" id="currentPage2">1</span>
+                    <span class="page-separator">/</span>
+                    <span class="total-pages" id="totalPages2">--</span>
+                </div>
+                <button onclick="nextPage('pdfViewer2')" class="page-btn next-btn" id="nextBtn2">
+                    <span>下一页</span>
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+                <button onclick="toggleFullscreen('pdfViewer2','fsBtn2')" class="page-btn fullscreen-btn" id="fsBtn2" title="切换全屏">
+                    <i class="fas fa-expand"></i>
+                    <span>全屏</span>
+                </button>
+            </div>
+            <a href="#book-structure" class="back-to-toc">返回目录</a>
+        </section>
+
+        <section id="chapter3" class="chapter">
+            <h2>第三章：行列式与逆矩阵</h2>
+            <p>本章内容正在编写中...</p>
+            <a href="#book-structure" class="back-to-toc">返回目录</a>
+        </section>
+
+        <section id="chapter4" class="chapter">
+            <h2>第四章：特征值与特征向量</h2>
+            <p>本章内容正在编写中...</p>
+            <a href="#book-structure" class="back-to-toc">返回目录</a>
+        </section>
+
+        <section id="chapter5" class="chapter">
+            <h2>第五章：线性代数应用</h2>
+            <p>本章内容正在编写中...</p>
+            <a href="#book-structure" class="back-to-toc">返回目录</a>
+        </section>
+
+        <!-- 将课程应用场景移动到页面最底部（章节之后、页脚之前） -->
+        <section id="applications">
+            <h2>课程应用场景</h2>
+            <p>通过本书学习的线性代数知识，你将能够参与到以下精彩的应用场景中：</p>
+            
+            <h3>数据分析与机器学习</h3>
+            <p>在数据科学课程中，你将学习如何应用线性代数知识进行数据分析和机器学习。你将能够：</p>
+            <ul>
+                <li>使用主成分分析（PCA）进行数据降维</li>
+                <li>理解机器学习算法背后的数学原理</li>
+                <li>实现基于线性代数的预测模型</li>
+                <li>掌握数据处理和特征提取的基本技能</li>
+            </ul>
+            
+            <h3>计算机图形学</h3>
+            <p>在计算机图形学课程中，你将有机会使用线性代数知识进行图像处理和3D建模。这个实践项目将让你：</p>
+            <ul>
+                <li>学习如何使用矩阵进行图像变换</li>
+                <li>实现3D物体的旋转、缩放和平移</li>
+                <li>应用线性代数算法进行图像处理和分析</li>
+                <li>将数学知识与实际工程应用相结合</li>
+            </ul>
+            <p>这些应用场景不仅能让你体验线性代数在实际项目中的强大功能，还能帮助你将抽象的数学概念转化为有趣且实用的技能。</p>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 线性代数基础. 保留所有权利。</p>
+        </div>
+    </footer>
+    <script>
+      (function(){
+        const defaultPdfPath = 'pdfs/Chap1_1.pdf';
+        const viewer = document.getElementById('pdfViewer1');
+        const chapter = document.getElementById('chapter1');
+        
+        // 目录链接使用自定义 PDF.js 查看器，避免浏览器内置查看器导致黑边
+        document.querySelectorAll('.toc-link[data-page]').forEach(function(link){
+          link.addEventListener('click', function(ev){
+            ev.preventDefault();
+            const page = parseInt(this.getAttribute('data-page')) || 1;
+            const pdfPath = this.getAttribute('data-pdf') || defaultPdfPath;
+            
+            // 确保章节可见
+            location.hash = '#chapter1';
+            
+            if (viewer && page) {
+              const targetUrl = buildPdfViewerUrl(pdfPath, page);
+              setTimeout(function() {
+                viewer.setAttribute('src', targetUrl + '&t=' + Date.now());
+              }, 100);
+            }
+            
+            if (chapter) {
+              chapter.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        });
+        
+        // 禁用iframe内的右键菜单（尽力而为）
+        viewer.addEventListener('load', function() {
+          try {
+            const iframeDoc = viewer.contentDocument || viewer.contentWindow.document;
+            iframeDoc.addEventListener('contextmenu', function(e) {
+              e.preventDefault();
+            });
+          } catch(e) {
+            // 跨域限制，无法访问iframe内容
+            console.log('无法禁用PDF内部右键菜单（跨域限制）');
+          }
+        });
+      })();
+      
+      // 页码跳转功能
+      function jumpToPage(viewerId, inputId) {
+        console.log('jumpToPage函数被调用，参数：', viewerId, inputId);
+        
+        const viewer = document.getElementById(viewerId);
+        const input = document.getElementById(inputId);
+        
+        console.log('找到的元素：', viewer, input);
+        
+        if (!viewer || !input) {
+          alert('页面元素未找到');
+          console.error('元素未找到：viewer=', viewer, 'input=', input);
+          return;
+        }
+        
+        const pageNumber = parseInt(input.value);
+        console.log('输入的页码：', input.value, '解析后：', pageNumber);
+        
+        if (isNaN(pageNumber) || pageNumber < 1) {
+          alert('请输入有效的页码（大于0的整数）');
+          return;
+        }
+        
+        // 使用管理器记录的基础PDF路径（与iframe内部实现解耦）
+        let basePdfUrl = pdfPageManager.getCurrentPdfUrl(viewerId) || (pdfPageManager.pdfData[viewerId]?.basePdfUrl) || 'pdfs/Chap1_1.pdf';
+        
+        console.log('基础URL：', basePdfUrl);
+        
+        // 构建新的查看器URL（在全屏时按高度适配）
+        const newUrl = buildPdfViewerUrl(basePdfUrl, pageNumber);
+        
+        console.log('新的URL：', newUrl);
+        
+        // 先清空src，然后重新设置，确保PDF重新加载
+        viewer.src = '';
+        
+        // 使用setTimeout确保清空操作完成后再设置新URL
+        setTimeout(function() {
+          viewer.src = newUrl + '&t=' + Date.now();
+          console.log('PDF已重新加载到第 ' + pageNumber + ' 页');
+          
+          // 更新页码显示
+          updatePageDisplay(viewerId, pageNumber);
+        }, 100);
+        
+        // 清空输入框
+        input.value = '';
+        
+        // 提示用户
+        console.log('已跳转到第 ' + pageNumber + ' 页');
+        
+        // 滚动到PDF查看器位置，确保用户能看到变化
+        viewer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      
+      // PDF翻页管理器
+      const pdfPageManager = {
+        // 存储每个PDF的当前页码和总页数
+        pdfData: {
+          'pdfViewer1': { currentPage: 1, totalPages: null, basePdfUrl: 'pdfs/Chap1_1.pdf' },
+          'pdfViewer2': { currentPage: 1, totalPages: null, basePdfUrl: 'pdfs/Chap2_Matrix.pdf' }
+        },
+        
+        // PDF文件页数映射表
+        pdfPageCounts: {
+          'pdfs/Chap1_1.pdf': 93,
+          'pdfs/Chap2_Matrix.pdf': 100
+        },
+        
+        // 根据PDF文件路径获取页数
+        getPdfPageCount: function(pdfPath) {
+          // 提取文件名部分进行匹配
+          for (let knownPath in this.pdfPageCounts) {
+            if (pdfPath.includes(knownPath) || knownPath.includes(pdfPath.split('/').pop())) {
+              return this.pdfPageCounts[knownPath];
+            }
+          }
+          // 如果找不到匹配，返回默认值
+          console.warn('未找到PDF文件的页数信息:', pdfPath);
+          return 100; // 默认页数
+        },
+        
+        // 动态更新查看器的页数限制
+        updateViewerPageLimit: function(viewerId) {
+          const currentPdfUrl = this.getCurrentPdfUrl(viewerId);
+          if (currentPdfUrl) {
+            const pageCount = this.getPdfPageCount(currentPdfUrl);
+            this.pdfData[viewerId].totalPages = pageCount;
+            console.log(`已更新 ${viewerId} 的页数限制为: ${pageCount} (基于文件: ${currentPdfUrl})`);
+            this.updatePageDisplay(viewerId);
+          }
+        },
+        
+        // 初始化PDF页码信息
+        init: function() {
+          // 根据实际PDF页数设置
+          // Chap1_1.pdf 实际包含 93 页内容
+          this.pdfData['pdfViewer1'].totalPages = 93;
+          // Chap2_Matrix.pdf 实际包含 100 页内容
+          this.pdfData['pdfViewer2'].totalPages = 100;
+          
+          // 更新页码显示
+          this.updateAllPageDisplays();
+          
+          // 延迟执行初始化页数限制同步，确保iframe已加载
+          setTimeout(() => {
+            this.syncInitialPageLimits();
+          }, 500);
+        },
+        
+        // 同步初始化时的页数限制显示
+        syncInitialPageLimits: function() {
+          console.log('=== 同步初始化页数限制 ===');
+          
+          // 为每个查看器同步页数限制
+          for (let viewerId in this.pdfData) {
+            const viewer = document.getElementById(viewerId);
+            if (viewer && viewer.src) {
+              console.log(`检查 ${viewerId} 的初始PDF:`, viewer.src);
+              
+              // 从iframe的src中提取PDF路径
+              const srcUrl = viewer.src;
+              let pdfPath = '';
+              
+              if (srcUrl.includes('Chap1_1.pdf')) {
+                pdfPath = 'pdfs/Chap1_1.pdf';
+              } else if (srcUrl.includes('Chap2_Matrix.pdf')) {
+                pdfPath = 'pdfs/Chap2_Matrix.pdf';
+              }
+              
+              if (pdfPath) {
+                const correctPageCount = this.getPdfPageCount(pdfPath);
+                if (this.pdfData[viewerId].totalPages !== correctPageCount) {
+                  console.log(`更新 ${viewerId} 页数限制: ${this.pdfData[viewerId].totalPages} -> ${correctPageCount}`);
+                  this.pdfData[viewerId].totalPages = correctPageCount;
+                  this.updatePageDisplay(viewerId);
+                }
+              }
+            }
+          }
+        },
+        
+        // 手动设置PDF总页数的方法
+        setPdfTotalPages: function(viewerId, totalPages) {
+          if (this.pdfData[viewerId]) {
+            this.pdfData[viewerId].totalPages = totalPages;
+            this.updatePageDisplay(viewerId);
+            console.log(`已设置 ${viewerId} 的总页数为: ${totalPages}`);
+          }
+        },
+        
+        // 更新所有PDF的页码显示
+        updateAllPageDisplays: function() {
+          for (let viewerId in this.pdfData) {
+            this.updatePageDisplay(viewerId);
+          }
+        },
+        
+        // 更新指定PDF的页码显示
+        updatePageDisplay: function(viewerId) {
+          const data = this.pdfData[viewerId];
+          if (!data) return;
+          
+          const viewerNum = viewerId.replace('pdfViewer', '');
+          const currentPageEl = document.getElementById('currentPage' + viewerNum);
+          const totalPagesEl = document.getElementById('totalPages' + viewerNum);
+          const prevBtn = document.getElementById('prevBtn' + viewerNum);
+          const nextBtn = document.getElementById('nextBtn' + viewerNum);
+          
+          if (currentPageEl) currentPageEl.textContent = data.currentPage;
+          if (totalPagesEl) totalPagesEl.textContent = data.totalPages || '--';
+          
+          // 更新按钮状态
+          if (prevBtn) {
+            prevBtn.disabled = data.currentPage <= 1;
+            prevBtn.classList.toggle('disabled', data.currentPage <= 1);
+          }
+          if (nextBtn) {
+            nextBtn.disabled = data.currentPage >= (data.totalPages || 999);
+            nextBtn.classList.toggle('disabled', data.currentPage >= (data.totalPages || 999));
+          }
+        },
+        
+        // 获取当前iframe中实际加载的PDF文件路径
+        getCurrentPdfUrl: function(viewerId) {
+          const viewer = document.getElementById(viewerId);
+          if (!viewer || !viewer.src) {
+            console.error('无法获取PDF查看器或其src:', viewerId);
+            return null;
+          }
+          
+          // 从当前src中提取PDF文件路径（兼容自定义 pdfviewer.html）
+          const currentSrc = viewer.src;
+          if (currentSrc.includes('pdfviewer.html') || currentSrc.includes('pdfviewer_chap1.html')) {
+            try {
+              const u = new URL(currentSrc, location.href);
+              const fileParam = u.searchParams.get('file');
+              if (fileParam) return decodeURIComponent(fileParam);
+            } catch(e) {}
+          }
+          const baseUrl = currentSrc.split('#')[0].split('?')[0];
+          
+          // 如果是完整URL，提取相对路径
+          if (baseUrl.includes('/')) {
+            const pathParts = baseUrl.split('/');
+            const fileName = pathParts[pathParts.length - 1];
+            const folderName = pathParts[pathParts.length - 2];
+            return folderName + '/' + fileName;
+          }
+          
+          return baseUrl;
+        },
+        
+        // 跳转到指定页码 - 修复版本
+        goToPage: function(viewerId, pageNumber) {
+          console.log('goToPage called:', viewerId, pageNumber);
+          const data = this.pdfData[viewerId];
+          if (!data) {
+            console.error('No PDF data found for viewerId:', viewerId);
+            return;
+          }
+          
+          // 动态更新当前PDF的页数限制
+          this.updateViewerPageLimit(viewerId);
+          
+          // 获取当前实际加载的PDF文件路径
+          const currentPdfUrl = this.getCurrentPdfUrl(viewerId);
+          if (!currentPdfUrl) {
+            console.error('无法获取当前PDF文件路径');
+            return;
+          }
+          
+          console.log('当前实际加载的PDF:', currentPdfUrl);
+          console.log('原始basePdfUrl:', data.basePdfUrl);
+          console.log('当前PDF页数限制:', data.totalPages);
+          
+          // 验证页码范围
+          if (pageNumber < 1) pageNumber = 1;
+          if (data.totalPages && pageNumber > data.totalPages) pageNumber = data.totalPages;
+          
+          console.log('验证后的页码:', pageNumber);
+          
+          // 更新当前页码
+          data.currentPage = pageNumber;
+          
+          // 获取PDF查看器元素
+          const viewer = document.getElementById(viewerId);
+          if (!viewer) {
+            console.error('PDF viewer element not found:', viewerId);
+            return;
+          }
+          
+          // 使用当前实际的PDF文件路径构建新URL（自定义查看器）
+          const newUrl = buildPdfViewerUrl(currentPdfUrl, pageNumber);
+          console.log('新的PDF URL:', newUrl);
+          
+          // 重新加载PDF
+          viewer.src = '';
+          setTimeout(() => {
+            viewer.src = newUrl + '&t=' + Date.now();
+            console.log('PDF reloaded with URL:', viewer.src);
+            this.updatePageDisplay(viewerId);
+          }, 100);
+        }
+      };
+      
+      // 上一页功能 - 增强版本
+      function previousPage(viewerId) {
+        console.log('previousPage called with viewerId:', viewerId);
+        const data = pdfPageManager.pdfData[viewerId];
+        console.log('PDF data for', viewerId, ':', data);
+        
+        if (data && data.currentPage > 1) {
+          console.log('Going to previous page:', data.currentPage - 1);
+          pdfPageManager.goToPage(viewerId, data.currentPage - 1);
+        } else {
+          console.log('Cannot go to previous page - already at first page or no data');
+        }
+      }
+      
+      // 下一页功能 - 增强版本
+      function nextPage(viewerId) {
+        console.log('nextPage called with viewerId:', viewerId);
+        const data = pdfPageManager.pdfData[viewerId];
+        console.log('PDF data for', viewerId, ':', data);
+        
+        if (data && (!data.totalPages || data.currentPage < data.totalPages)) {
+          console.log('Going to next page:', data.currentPage + 1);
+          pdfPageManager.goToPage(viewerId, data.currentPage + 1);
+        } else {
+          console.log('Cannot go to next page - already at last page or no data');
+        }
+      }
+      
+      // 更新页码显示（兼容原有的jumpToPage函数）
+      function updatePageDisplay(viewerId, pageNumber) {
+        const data = pdfPageManager.pdfData[viewerId];
+        if (data) {
+          data.currentPage = pageNumber;
+          pdfPageManager.updatePageDisplay(viewerId);
+        }
+      }
+
+      // 全屏切换功能（支持PDF/PPT容器）
+      function toggleFullscreen(viewerId, btnId) {
+        const viewer = document.getElementById(viewerId);
+        if (!viewer) return;
+        const container = viewer.closest('.pdf-wrap') || viewer;
+
+        const enterFs = () => {
+          const req = container.requestFullscreen || container.webkitRequestFullscreen || container.msRequestFullscreen;
+          if (req) req.call(container);
+        };
+
+        const exitFs = () => {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+          if (exit) exit.call(document);
+        };
+
+        if (!document.fullscreenElement && !(document.webkitFullscreenElement || document.msFullscreenElement)) {
+          enterFs();
+        } else {
+          // 如果当前全屏的是其他元素，仍然退出以回到正常
+          exitFs();
+        }
+      }
+
+      // 根据全屏状态更新按钮图标与文案
+      document.addEventListener('fullscreenchange', function() {
+        const isFs = !!document.fullscreenElement;
+        document.querySelectorAll('.fullscreen-btn').forEach(function(btn) {
+          const icon = btn.querySelector('i');
+          const label = btn.querySelector('span');
+          if (icon) icon.className = isFs ? 'fas fa-compress' : 'fas fa-expand';
+          if (label) label.textContent = isFs ? '退出全屏' : '全屏';
+        });
+
+        // 切换退出按钮显隐
+        document.querySelectorAll('.fs-exit').forEach(function(btn){
+          btn.style.display = isFs ? 'inline-flex' : 'none';
+        });
+        // 保证顶部浮层导航只在全屏显示
+        document.querySelectorAll('.fs-nav').forEach(function(nav){
+          nav.style.display = isFs ? 'flex' : 'none';
+        });
+
+        // 进入/退出全屏时，强制调整PDF的缩放以填满宽度
+        const fsWrap = document.fullscreenElement;
+        if (fsWrap && fsWrap.classList && fsWrap.classList.contains('pdf-wrap')) {
+          const iframe = fsWrap.querySelector('iframe.pdf-viewer');
+          if (iframe) {
+            const viewerId = iframe.id;
+            const baseUrl = pdfPageManager.getCurrentPdfUrl(viewerId) || iframe.src.split('#')[0];
+            const page = (pdfPageManager.pdfData[viewerId]?.currentPage) || 1;
+            const fsUrl = buildPdfViewerUrl(baseUrl, page, true);
+            iframe.src = '';
+            setTimeout(() => { iframe.src = fsUrl + '&t=' + Date.now(); }, 60);
+          }
+        } else {
+          // 退出全屏后恢复普通视图参数
+          document.querySelectorAll('iframe.pdf-viewer').forEach(function(iframe){
+            const viewerId = iframe.id;
+            const baseUrl = pdfPageManager.getCurrentPdfUrl(viewerId) || iframe.src.split('#')[0];
+            const page = (pdfPageManager.pdfData[viewerId]?.currentPage) || 1;
+            const normalUrl = buildPdfViewerUrl(baseUrl, page, false);
+            iframe.src = '';
+            setTimeout(() => { iframe.src = normalUrl + '&t=' + Date.now(); }, 60);
+          });
+        }
+      });
+
+      // 键盘翻页：在元素全屏时，父页面直接接管方向键
+      document.addEventListener('keydown', function(e) {
+        const fsWrap = document.fullscreenElement;
+        if (!fsWrap || !fsWrap.classList || !fsWrap.classList.contains('pdf-wrap')) return;
+        const iframe = fsWrap.querySelector('iframe.pdf-viewer');
+        if (!iframe) return;
+        const viewerId = iframe.id;
+        const nextKeys = ['ArrowRight','ArrowDown','PageDown',' '];
+        const prevKeys = ['ArrowLeft','ArrowUp','PageUp','Backspace'];
+        if (nextKeys.includes(e.key)) { e.preventDefault(); nextPage(viewerId); }
+        else if (prevKeys.includes(e.key)) { e.preventDefault(); previousPage(viewerId); }
+      });
+
+      // 鼠标滚轮翻页：在元素全屏时映射上下滚动为上一页/下一页
+      document.addEventListener('wheel', function(e) {
+        const fsWrap = document.fullscreenElement;
+        if (!fsWrap || !fsWrap.classList || !fsWrap.classList.contains('pdf-wrap')) return;
+        const iframe = fsWrap.querySelector('iframe.pdf-viewer');
+        if (!iframe) return;
+        const viewerId = iframe.id;
+        // 基本映射：向下滚动为下一页，向上滚动为上一页
+        e.preventDefault();
+        if (e.deltaY > 0) nextPage(viewerId); else previousPage(viewerId);
+      }, { passive: false });
+
+      // 退出全屏（供覆盖按钮使用）
+      function exitFullscreen() {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+        if (exit) exit.call(document);
+      }
+      
+      // 页面加载完成后初始化
+      document.addEventListener('DOMContentLoaded', function() {
+        pdfPageManager.init();
+
+        // 双击查看器进入/退出全屏
+        document.querySelectorAll('iframe.pdf-viewer').forEach(function(iframe){
+          iframe.addEventListener('dblclick', function(){
+            toggleFullscreen(this.id);
+          });
+        });
+        
+        // 监听iframe加载完成事件，确保页数显示同步
+        document.querySelectorAll('iframe[id^="pdfViewer"]').forEach(iframe => {
+          iframe.addEventListener('load', function() {
+            const viewerId = this.id;
+            console.log(`${viewerId} iframe 加载完成，同步页数限制`);
+            
+            // 延迟一点时间确保PDF完全加载
+            setTimeout(() => {
+              pdfPageManager.updateViewerPageLimit(viewerId);
+            }, 200);
+          });
+        });
+
+        // 处理来自子页面的键盘翻页消息（箭头键等）
+        window.addEventListener('message', function(e) {
+          const data = e.data;
+          if (!data || data.type !== 'pdfviewer-nav') return;
+          // 找到触发消息的iframe
+          let sourceViewerId = null;
+          document.querySelectorAll('iframe.pdf-viewer').forEach(function(ifr){
+            if (ifr.contentWindow === e.source) sourceViewerId = ifr.id;
+          });
+          if (!sourceViewerId) return;
+          if (data.action === 'next') {
+            nextPage(sourceViewerId);
+          } else if (data.action === 'prev') {
+            previousPage(sourceViewerId);
+          }
+        });
+
+        // 处理子查看器主动跳转（点击目录热区等）以同步页码显示
+        window.addEventListener('message', function(e) {
+          const data = e.data;
+          if (!data || data.type !== 'pdfviewer-goto') return;
+          let sourceViewerId = null;
+          document.querySelectorAll('iframe.pdf-viewer').forEach(function(ifr){
+            if (ifr.contentWindow === e.source) sourceViewerId = ifr.id;
+          });
+          if (!sourceViewerId) return;
+          const page = parseInt(data.page) || 1;
+          const d = pdfPageManager.pdfData[sourceViewerId];
+          if (d) {
+            d.currentPage = page;
+            pdfPageManager.updatePageDisplay(sourceViewerId);
+          }
+        });
+      
+        // 添加目录链接点击事件处理
+        document.querySelectorAll('.toc-link').forEach(link => {
+          link.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const pdfPath = this.getAttribute('data-pdf');
+            const targetPage = parseInt(this.getAttribute('data-page')) || 1;
+            
+            console.log('目录链接点击:', pdfPath, '页码:', targetPage);
+            
+            // 根据PDF路径确定要更新的查看器
+            let targetViewerId = null;
+            if (pdfPath.includes('Chap1_1.pdf')) {
+              targetViewerId = 'pdfViewer1';
+              // 滚动到第一章节
+              document.getElementById('chapter1').scrollIntoView({ behavior: 'smooth' });
+            } else if (pdfPath.includes('Chap2_Matrix.pdf')) {
+              targetViewerId = 'pdfViewer2';
+              // 滚动到第二章节
+              document.getElementById('chapter2').scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            if (targetViewerId) {
+              // 更新查看器的PDF文件和页码
+              const viewer = document.getElementById(targetViewerId);
+              const newUrl = buildPdfViewerUrl(pdfPath, targetPage);
+              
+              console.log('更新查看器:', targetViewerId, '新URL:', newUrl);
+              
+              viewer.src = newUrl;
+              
+              // 动态更新页数限制
+              pdfPageManager.updateViewerPageLimit(targetViewerId);
+              
+              // 更新页码管理器的当前页码
+              const data = pdfPageManager.pdfData[targetViewerId];
+              if (data) {
+                data.currentPage = targetPage;
+                pdfPageManager.updatePageDisplay(targetViewerId);
+              }
+            }
+          });
+        });
+        
+        // 在控制台输出页数设置说明
+        console.log('=== PDF页数设置说明 ===');
+        console.log('如需修改PDF实际页数，请在控制台执行以下命令：');
+        console.log('pdfPageManager.setPdfTotalPages("pdfViewer1", 实际页数); // 设置第一章页数');
+        console.log('pdfPageManager.setPdfTotalPages("pdfViewer2", 实际页数); // 设置第二章页数');
+        console.log('例如：pdfPageManager.setPdfTotalPages("pdfViewer1", 15);');
+        console.log('当前设置：');
+        console.log('- 第一章 (Chap1_1.pdf): ' + pdfPageManager.pdfData['pdfViewer1'].totalPages + ' 页 (实际93页)');
+        console.log('- 第二章 (Chap2_Matrix.pdf): ' + pdfPageManager.pdfData['pdfViewer2'].totalPages + ' 页 (实际100页)');
+      });
+      // 构建自定义 PDF.js 查看器 URL（按文件选择合适的查看器）
+      function buildPdfViewerUrl(pdfPath, page, forceFs) {
+        const isFs = typeof forceFs === 'boolean' ? forceFs : !!document.fullscreenElement;
+        const fit = isFs ? 'cover' : 'width';
+        const viewerHtml = String(pdfPath).includes('Chap1_1.pdf') ? 'pdfviewer_chap1.html' : 'pdfviewer.html';
+        return viewerHtml + '?file=' + encodeURIComponent(pdfPath) + '&page=' + page + '&fit=' + fit;
+      }
+    </script>
+    
+    <!-- Supabase client config (module) -->
+    <script type="module" src="supabase-config.js"></script>
+    <!-- 认证系统脚本 -->
+    <script src="auth.js?v=dev1"></script>
+    <script>
+        // 页面加载完成后初始化用户界面
+        document.addEventListener('DOMContentLoaded', function() {
+            // 统一通过认证系统渲染头部用户信息（兼容本地与Supabase）
+            if (window.authSystem && typeof authSystem.renderHeaderUser === 'function') {
+                authSystem.renderHeaderUser();
+            } else {
+                const currentUser = authSystem.getCurrentUser();
+                const userInfo = document.getElementById('userInfo');
+                const usernameSpan = document.getElementById('username');
+                if (currentUser && userInfo && usernameSpan) {
+                    usernameSpan.textContent = currentUser.username;
+                    userInfo.style.display = 'flex';
+                }
+            }
+
+            // 注册 Service Worker 以拦截 .ppt/.pptx 请求
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js').catch(function(err){
+                    console.warn('Service Worker 注册失败:', err);
+                });
+            }
+        });
+    </script>
+    <script>
+        // 保护PPT：禁用右键与直接下载链接（客户端防护，无法100%阻止）
+        (function() {
+            function isPptHref(href) {
+                if (!href) return false;
+                const h = href.toLowerCase();
+                // 仅拦截直接指向 .ppt/.pptx 的链接，保留在线查看器链接可正常显示
+                return h.includes('.ppt') || h.includes('.pptx');
+            }
+
+            document.addEventListener('DOMContentLoaded', function() {
+                // 处理所有指向PPT的链接：移除href并提示受保护
+                document.querySelectorAll('a[href]').forEach(function(a) {
+                    const href = a.getAttribute('href');
+                    if (isPptHref(href)) {
+                        a.setAttribute('data-original-href', href);
+                        a.removeAttribute('href');
+                        a.style.cursor = 'not-allowed';
+                        a.title = 'Download disabled / 下载已禁用';
+                        a.addEventListener('click', function(ev) {
+                            ev.preventDefault();
+                            alert('此演示文稿已受保护，下载被禁用');
+                        });
+                        // 禁用右键菜单
+                        a.addEventListener('contextmenu', function(ev) { ev.preventDefault(); });
+                    }
+                });
+
+                // 对可能展示PPT的iframe/embed/object禁用右键（尽力而为）
+                const selectors = [
+                    'iframe[src*=".ppt"]',
+                    'iframe[src*=".pptx"]',
+                    'iframe[src*="office.com/powerpoint"]',
+                    'iframe[src*="docs.google.com/presentation"]',
+                    'embed[src*=".ppt"]',
+                    'embed[src*=".pptx"]',
+                    'object[data*=".ppt"]',
+                    'object[data*=".pptx"]'
+                ];
+                document.querySelectorAll(selectors.join(',')).forEach(function(el) {
+                    el.addEventListener('contextmenu', function(ev) { ev.preventDefault(); });
+                    // 尝试在加载后禁用内部右键（可能跨域受限）
+                    el.addEventListener('load', function() {
+                        try {
+                            const doc = el.contentDocument || el.contentWindow.document;
+                            doc.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+                        } catch (e) {
+                            // 跨域情况下无法访问
+                            console.log('PPT查看器为跨域，已在外层禁用右键');
+                        }
+                    });
+                });
+
+                // 作为兜底：若右键发生在受保护元素或其父级，统一禁用
+                document.addEventListener('contextmenu', function(ev) {
+                    const t = ev.target;
+                    const isProtected = t.closest('a[data-original-href]') ||
+                        t.closest('iframe[src*=".ppt"]') ||
+                        t.closest('iframe[src*=".pptx"]') ||
+                        t.closest('iframe[src*="office.com/powerpoint"]') ||
+                        t.closest('iframe[src*="docs.google.com/presentation"]') ||
+                        t.closest('embed[src*=".ppt"]') ||
+                        t.closest('embed[src*=".pptx"]') ||
+                        t.closest('object[data*=".ppt"]') ||
+                        t.closest('object[data*=".pptx"]');
+                    if (isProtected) {
+                        ev.preventDefault();
+                    }
+                });
+
+                // 常见快捷键兜底：Ctrl/Cmd+S/P/U（保存/打印/查看源码）
+                document.addEventListener('keydown', function(ev) {
+                    const key = ev.key.toLowerCase();
+                    if ((ev.ctrlKey || ev.metaKey) && (key === 's' || key === 'p' || key === 'u')) {
+                        ev.preventDefault();
+                    }
+                });
+            });
+        })();
+    </script>
+    <script>
+        // 进一步强化：拦截程序化导航和动态设置，防止任何 .ppt/.pptx 请求被发起
+        (function() {
+            function isPptUrl(url) {
+                if (!url) return false;
+                const u = String(url).toLowerCase();
+                return u.includes('.ppt') || u.includes('.pptx');
+            }
+
+            // 拦截 window.open
+            const originalOpen = window.open;
+            window.open = function(url, name, specs) {
+                if (isPptUrl(url)) {
+                    alert('此演示文稿受保护，已阻止下载/打开');
+                    return null;
+                }
+                return originalOpen.apply(window, arguments);
+            };
+
+            // 观察DOM属性变化：如果设置了 href/src/data 指向PPT，立即清空
+            function neutralizeEl(el, attr) {
+                try {
+                    el.setAttribute(attr, '');
+                    el.removeAttribute(attr);
+                } catch(e) {}
+                el.style.cursor = 'not-allowed';
+                el.title = 'PPT受保护';
+                el.addEventListener('click', function(ev){ ev.preventDefault(); });
+                el.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
+            }
+
+            const mo = new MutationObserver(function(mutations) {
+                mutations.forEach(function(m) {
+                    if (m.type === 'attributes') {
+                        const el = m.target;
+                        const attr = m.attributeName;
+                        const val = el.getAttribute(attr);
+                        if ((attr === 'href' || attr === 'src' || attr === 'data') && isPptUrl(val)) {
+                            neutralizeEl(el, attr);
+                        }
+                    }
+                    if (m.type === 'childList') {
+                        m.addedNodes.forEach(function(node) {
+                            if (node && node.nodeType === 1) {
+                                ['href','src','data'].forEach(function(attr){
+                                    const val = node.getAttribute && node.getAttribute(attr);
+                                    if (val && isPptUrl(val)) {
+                                        neutralizeEl(node, attr);
+                                    }
+                                });
+                            }
+                        });
+                    }
+                });
+            });
+            mo.observe(document.documentElement, {
+                subtree: true,
+                childList: true,
+                attributes: true,
+                attributeFilter: ['href','src','data']
+            });
+
+            // 拦截 fetch 对 PPT 的请求
+            const originalFetch = window.fetch;
+            window.fetch = function(input, init) {
+                try {
+                    const url = typeof input === 'string' ? input : (input && input.url);
+                    if (isPptUrl(url)) {
+                        console.warn('已阻止对PPT的fetch请求:', url);
+                        return Promise.reject(new Error('PPT downloads blocked'));
+                    }
+                } catch(e) {}
+                return originalFetch.apply(this, arguments);
+            };
+
+            // 拦截 XHR 对 PPT 的请求
+            const originalXhrOpen = XMLHttpRequest.prototype.open;
+            const originalXhrSend = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open = function(method, url) {
+                this.__pptBlocked = isPptUrl(url);
+                if (this.__pptBlocked) {
+                    console.warn('已阻止对PPT的XHR请求:', url);
+                }
+                return originalXhrOpen.apply(this, arguments);
+            };
+            XMLHttpRequest.prototype.send = function(body) {
+                if (this.__pptBlocked) {
+                    try { this.abort(); } catch(e) {}
+                    return; // 阻止发送
+                }
+                return originalXhrSend.apply(this, arguments);
+            };
+        })();
+    </script>
+</body>
+</html>
